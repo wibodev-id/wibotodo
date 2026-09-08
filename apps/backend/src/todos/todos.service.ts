@@ -9,7 +9,8 @@ import { UpdateTodoDto } from './dto/update-todo.dto';
 export class TodosService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(userId: string, dto: CreateTodoDto) {
+  async create(userId: string, dto: CreateTodoDto) {
+    if (dto.parentId) await this.assertOwnedParent(userId, dto.parentId);
     return this.prisma.todo.create({
       data: {
         title: dto.title,
@@ -18,6 +19,9 @@ export class TodosService {
         imagePath: dto.imagePath ?? null,
         isCompleted: dto.isCompleted ?? false,
         completedAt: dto.isCompleted ? new Date() : null,
+        parentId: dto.parentId ?? null,
+        positionX: dto.positionX ?? 80,
+        positionY: dto.positionY ?? 80,
         userId,
       },
     });
@@ -77,6 +81,16 @@ export class TodosService {
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.dueDate !== undefined) data.dueDate = dto.dueDate;
     if (dto.imagePath !== undefined) data.imagePath = dto.imagePath;
+    if (dto.positionX !== undefined) data.positionX = dto.positionX;
+    if (dto.positionY !== undefined) data.positionY = dto.positionY;
+    if (dto.parentId !== undefined) {
+      if (dto.parentId === id) throw new ForbiddenException('A todo cannot be its own parent');
+      if (dto.parentId) {
+        await this.assertOwnedParent(userId, dto.parentId);
+        await this.assertNoCycle(userId, id, dto.parentId);
+      }
+      data.parent = dto.parentId ? { connect: { id: dto.parentId } } : { disconnect: true };
+    }
 
     if (dto.isCompleted !== undefined && dto.isCompleted !== existing.isCompleted) {
       data.isCompleted = dto.isCompleted;
@@ -84,6 +98,29 @@ export class TodosService {
     }
 
     return this.prisma.todo.update({ where: { id }, data });
+  }
+
+  private async assertOwnedParent(userId: string, parentId: string) {
+    const parent = await this.prisma.todo.findFirst({
+      where: { id: parentId, userId },
+      select: { id: true },
+    });
+    if (!parent) throw new ForbiddenException('Parent todo is not available');
+  }
+
+  private async assertNoCycle(userId: string, todoId: string, parentId: string) {
+    let cursor: string | null = parentId;
+    const visited = new Set<string>();
+    while (cursor) {
+      if (cursor === todoId) throw new ForbiddenException('This connection would create a cycle');
+      if (visited.has(cursor)) break;
+      visited.add(cursor);
+      const node: { parentId: string | null } | null = await this.prisma.todo.findFirst({
+        where: { id: cursor, userId },
+        select: { parentId: true },
+      });
+      cursor = node?.parentId ?? null;
+    }
   }
 
   async remove(userId: string, id: string) {

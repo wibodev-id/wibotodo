@@ -3,20 +3,19 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { Todo, TodoFilter } from '../../core/models/todo.model';
+import { Todo, TodoFilter, UpdateTodoPayload } from '../../core/models/todo.model';
 import { TodoStats } from '../../core/models/stats.model';
 import { TodoService } from '../../core/services/todo.service';
 import { IconComponent, IconName } from '../../shared/icon.component';
-import { CompletionDonutComponent } from './components/completion-donut.component';
 import { ProductivityToolsTabComponent } from './components/productivity-tools-tab.component';
 import { ReportsTabComponent } from './components/reports-tab.component';
-import { StatCardComponent } from './components/stat-card.component';
-import { WeeklyActivityChartComponent } from './components/weekly-activity-chart.component';
 import { MonthlyBudgetTabComponent } from './components/monthly-budget-tab.component';
 import { TodoFormComponent } from './todo-form.component';
 import { TodoItemComponent } from './todo-item.component';
+import { TodoMapComponent } from './todo-map.component';
 
-type Tab = 'dashboard' | 'todos' | 'reports' | 'tools' | 'budget';
+type Tab = 'todos' | 'reports' | 'tools' | 'budget';
+type TodoView = 'map' | 'list';
 
 interface TabDef {
   value: Tab;
@@ -39,9 +38,7 @@ interface FilterOption {
     CommonModule,
     TodoFormComponent,
     TodoItemComponent,
-    StatCardComponent,
-    CompletionDonutComponent,
-    WeeklyActivityChartComponent,
+    TodoMapComponent,
     MonthlyBudgetTabComponent,
     ReportsTabComponent,
     ProductivityToolsTabComponent,
@@ -114,96 +111,28 @@ interface FilterOption {
       </header>
 
       <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <!-- ════════════════════════ DASHBOARD TAB ════════════════════════ -->
-        @if (tab() === 'dashboard') {
-          <div class="flex items-baseline gap-3">
-            <h2 class="text-2xl font-semibold text-slate-900">
-              {{ greeting() }}, {{ firstName() }}.
-            </h2>
-            <p class="text-sm text-slate-500 hidden sm:block">
-              {{ stats()?.openCount ?? 0 }} open · {{ stats()?.completedCount ?? 0 }} completed
-            </p>
-          </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <app-stat-card
-              label="Open"
-              [value]="stats()?.openCount ?? 0"
-              [hint]="
-                stats()?.dueTodayCount
-                  ? stats()!.dueTodayCount + ' due today'
-                  : 'nothing due today'
-              "
-              icon="list"
-              tone="indigo"
-            />
-            <app-stat-card
-              label="Completed today"
-              [value]="stats()?.completedTodayCount ?? 0"
-              hint="great rhythm today"
-              icon="check-circle"
-              tone="emerald"
-            />
-            <app-stat-card
-              label="Overdue"
-              [value]="stats()?.overdueCount ?? 0"
-              [hint]="
-                (stats()?.overdueCount ?? 0) > 0 ? 'needs attention' : 'all caught up'
-              "
-              icon="alert-triangle"
-              [tone]="(stats()?.overdueCount ?? 0) > 0 ? 'rose' : 'slate'"
-            />
-            <app-stat-card
-              label="Completion rate"
-              [value]="(stats()?.completionRate ?? 0) + '%'"
-              [hint]="stats()?.totalCount + ' total · all time'"
-              icon="trend-up"
-              tone="amber"
-            />
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2">
-              <app-weekly-activity-chart [data]="stats()?.weeklyActivity ?? []" />
-            </div>
-            <div class="lg:col-span-1">
-              <app-completion-donut
-                [completed]="stats()?.completedCount ?? 0"
-                [open]="stats()?.openCount ?? 0"
-                [rate]="stats()?.completionRate ?? 0"
-              />
-            </div>
-          </div>
-
-          <div
-            class="bg-gradient-to-br from-indigo-50 to-violet-50 border border-indigo-100 rounded-2xl p-5"
-          >
-            <div class="flex items-center gap-3">
-              <span class="p-2 bg-white rounded-xl text-indigo-600 shadow-sm">
-                <app-icon name="sparkles" [size]="18" />
-              </span>
-              <div class="flex-1">
-                <p class="text-sm font-medium text-slate-900">
-                  Manage todos in the
-                  <button (click)="setTab('todos')" class="underline hover:text-indigo-700">
-                    Todos
-                  </button>
-                  tab.
-                </p>
-                <p class="text-xs text-slate-600 mt-0.5">
-                  Or generate a filtered PDF/Excel in
-                  <button (click)="setTab('reports')" class="underline hover:text-indigo-700">
-                    Reports
-                  </button>
-                  .
-                </p>
-              </div>
-            </div>
-          </div>
-        }
-
         <!-- ════════════════════════ TODOS TAB ════════════════════════ -->
         @if (tab() === 'todos') {
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-semibold text-slate-900">Your tasks</h2>
+              <p class="text-sm text-slate-500">Map the work visually or switch to the focused list.</p>
+            </div>
+            <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+              <button type="button" (click)="todoView.set('map')" class="rounded-lg px-4 py-2 text-sm font-medium transition" [class.bg-indigo-600]="todoView() === 'map'" [class.text-white]="todoView() === 'map'" [class.text-slate-600]="todoView() !== 'map'">Map</button>
+              <button type="button" (click)="todoView.set('list')" class="rounded-lg px-4 py-2 text-sm font-medium transition" [class.bg-indigo-600]="todoView() === 'list'" [class.text-white]="todoView() === 'list'" [class.text-slate-600]="todoView() !== 'list'">List</button>
+            </div>
+          </div>
+
+          @if (todoView() === 'map') {
+            <app-todo-map
+              [todos]="allTodos()"
+              (changed)="onMapChange($event)"
+              (createTask)="onMapCreate($event)"
+              (toggle)="onToggle($event)"
+              (remove)="onRemove($event)"
+            />
+          } @else {
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-1 space-y-4">
               <app-todo-form (created)="onCreated()" />
@@ -295,6 +224,7 @@ interface FilterOption {
               }
             </div>
           </div>
+          }
         }
 
         <!-- ════════════════════════ REPORTS TAB ════════════════════════ -->
@@ -357,12 +287,6 @@ export class TodosPageComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly tabs: TabDef[] = [
-    {
-      value: 'dashboard',
-      label: 'Dashboard',
-      icon: 'trend-up',
-      description: 'KPIs and weekly activity',
-    },
     { value: 'todos', label: 'Todos', icon: 'list', description: 'Manage your todo list' },
     { value: 'reports', label: 'Reports', icon: 'download', description: 'Export PDF & Excel' },
     { value: 'budget', label: 'RAB', icon: 'wallet', description: 'Kelola anggaran bulanan' },
@@ -392,7 +316,8 @@ export class TodosPageComponent implements OnInit {
     },
   ];
 
-  readonly tab = signal<Tab>('dashboard');
+  readonly tab = signal<Tab>('todos');
+  readonly todoView = signal<TodoView>('map');
   readonly filter = signal<TodoFilter>('all');
   readonly todos = signal<Todo[]>([]);
   readonly allTodos = signal<Todo[]>([]);
@@ -466,6 +391,16 @@ export class TodosPageComponent implements OnInit {
     this.todoService.toggle(todo).subscribe({
       next: () => this.refresh(),
     });
+  }
+
+  onMapChange(event: { todo: Todo; patch: UpdateTodoPayload }) {
+    this.todoService.update(event.todo.id, event.patch).subscribe({
+      error: () => this.refresh(),
+    });
+  }
+
+  onMapCreate(event: { title: string; parentId: string | null; positionX: number; positionY: number }) {
+    this.todoService.create(event).subscribe({ next: () => this.refresh() });
   }
 
   onRemove(todo: Todo) {

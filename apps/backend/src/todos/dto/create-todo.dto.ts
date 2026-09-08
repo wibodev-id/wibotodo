@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsDate, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsDate, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class CreateTodoDto {
   @ApiProperty({ example: 'Buy groceries' })
@@ -30,4 +30,23 @@ export class CreateTodoDto {
   @IsOptional()
   @IsString()
   imagePath?: string;
+
+  @ApiProperty({ required: false, description: 'Parent todo in the visual map' })
+  @IsOptional()
+  @IsString()
+  parentId?: string | null;
+
+  @ApiProperty({ required: false, default: 80 })
+  @IsOptional()
+  @IsInt()
+  @Min(-5000)
+  @Max(5000)
+  positionX?: number;
+
+  @ApiProperty({ required: false, default: 80 })
+  @IsOptional()
+  @IsInt()
+  @Min(-5000)
+  @Max(5000)
+  positionY?: number;
 }

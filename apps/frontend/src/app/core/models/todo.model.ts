@@ -9,6 +9,9 @@ export interface Todo {
   createdAt: string;
   updatedAt: string;
   userId: string;
+  parentId: string | null;
+  positionX: number;
+  positionY: number;
 }
 
 export type TodoFilter = 'all' | 'today' | 'week' | 'overdue' | 'completed';
@@ -19,6 +22,9 @@ export interface CreateTodoPayload {
   dueDate?: string | null;
   imagePath?: string | null;
   isCompleted?: boolean;
+  parentId?: string | null;
+  positionX?: number;
+  positionY?: number;
 }
 
 export type UpdateTodoPayload = Partial<CreateTodoPayload>;

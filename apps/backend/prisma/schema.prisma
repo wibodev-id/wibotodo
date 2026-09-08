@@ -72,11 +72,18 @@ model Todo {
   completedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  positionX   Int       @default(80)
+  positionY   Int       @default(80)
+
+  parentId String?
+  parent   Todo?   @relation("TodoTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Todo[]  @relation("TodoTree")
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isCompleted])
   @@index([userId, dueDate])
+  @@index([userId, parentId])
   @@map("todos")
 }
