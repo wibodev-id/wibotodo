@@ -43,6 +43,7 @@ model BudgetItem {
   budget    Int           @default(0)
   actual    Int           @default(0)
   amount    Int           @default(0)
+  account   String        @default("")
   done      Boolean       @default(false)
   position  Int           @default(0)
   createdAt DateTime      @default(now())

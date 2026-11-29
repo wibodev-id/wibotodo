@@ -4,7 +4,7 @@ import { environment } from '../../../environments/environment';
 
 export interface BudgetWireItem {
   id: string; section: string; name: string; budget: number; actual: number;
-  amount: number; done: boolean; position: number;
+  amount: number; account?: string; done: boolean; position: number;
 }
 export interface BudgetResponse { month: string; items: BudgetWireItem[]; }
 
