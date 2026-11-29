@@ -25,7 +25,7 @@ import { IconComponent } from '../../shared/icon.component';
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-8">
           <h1 class="text-2xl font-semibold text-slate-900 mb-1">Create your account</h1>
-          <p class="text-sm text-slate-500 mb-6">Start tracking your todos in seconds.</p>
+          <p class="text-sm text-slate-500 mb-6">Mulai atur anggaran bulananmu.</p>
 
           @if (googleAuth.isConfigured) {
             <div class="mb-5">
@@ -171,7 +171,7 @@ export class RegisterComponent implements AfterViewInit {
     this.auth.googleLogin(credential).subscribe({
       next: () => {
         this.googleLoading.set(false);
-        this.router.navigate(['/todos']);
+        this.router.navigate(['/rab']);
       },
       error: (err: HttpErrorResponse) => {
         this.googleLoading.set(false);
@@ -195,7 +195,7 @@ export class RegisterComponent implements AfterViewInit {
     this.auth.register(payload).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['/todos']);
+        this.router.navigate(['/rab']);
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);

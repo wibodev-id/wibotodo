@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IconComponent } from '../../../shared/icon.component';
-import { BudgetService, BudgetWireItem } from '../../../core/services/budget.service';
+import { IconComponent } from '../../shared/icon.component';
+import { BudgetService, BudgetWireItem } from '../../core/services/budget.service';
 
 type MoneyItem = { id: string; name: string; budget: number; actual: number; account?: string; done?: boolean };
 type SimpleItem = { id: string; name: string; amount: number; account?: string; done?: boolean };
@@ -23,36 +23,36 @@ const emptyData = (): BudgetData => ({
 });
 
 @Component({
-  selector: 'app-monthly-budget-tab',
+  selector: 'app-monthly-budget',
   standalone: true,
   imports: [CommonModule, FormsModule, IconComponent],
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4 sm:space-y-5">
       <datalist id="rab-accounts">
         @for (acc of knownAccounts(); track acc) { <option [value]="acc"></option> }
       </datalist>
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
+        <div class="w-full sm:w-auto">
           <label class="block text-xs font-medium uppercase tracking-wide text-slate-500 mb-1.5">Periode anggaran</label>
           <input type="month" [ngModel]="month()" (ngModelChange)="changeMonth($event)"
-            class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="w-full sm:w-56 h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <p class="text-xs" [class.text-emerald-600]="saveState() === 'saved'" [class.text-rose-600]="saveState() === 'error'" [class.text-slate-500]="saveState() === 'idle' || saveState() === 'saving'">
           {{ saveState() === 'saving' ? 'Menyimpan…' : saveState() === 'saved' ? '✓ Tersimpan di database' : saveState() === 'error' ? 'Gagal menyimpan' : 'Tersimpan otomatis ke database' }}
         </p>
       </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         @for (card of summaryCards(); track card.label) {
-          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ card.label }}</p>
-            <p class="mt-1 text-xl font-semibold tabular-nums" [class]="card.tone">{{ rupiah(card.value) }}</p>
+          <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm min-w-0">
+            <p class="text-[11px] sm:text-xs font-medium uppercase tracking-wide text-slate-500">{{ card.label }}</p>
+            <p class="mt-1 text-base sm:text-xl font-semibold tabular-nums truncate" [class]="card.tone">{{ rupiah(card.value) }}</p>
             <p class="mt-0.5 text-xs text-slate-400">{{ card.hint }}</p>
           </div>
         }
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-5">
         <section class="xl:col-span-1 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div class="p-4 border-b border-slate-200 flex justify-between items-center">
             <div><h3 class="font-semibold text-slate-900">Pemasukan</h3><p class="text-xs text-slate-500">Dana masuk bulan ini</p></div>
@@ -60,13 +60,14 @@ const emptyData = (): BudgetData => ({
           </div>
           <div class="p-4 space-y-2">
             @for (item of data().income; track item.id) {
-              <div draggable="true" (dragstart)="startDrag('income', item.id)" (dragover)="$event.preventDefault()" (drop)="dropOn('income', item.id)" class="grid grid-cols-[22px_28px_1fr_96px_120px_30px] gap-2 items-center drag-row rounded-lg p-1 -m-1" [class.done-row]="item.done">
-                <span class="drag-handle" title="Geser untuk mengubah urutan"><app-icon name="grip" [size]="16" /></span>
+              <div draggable="true" (dragstart)="startDrag('income', item.id)" (dragover)="$event.preventDefault()" (drop)="dropOn('income', item.id)" class="grid grid-cols-[28px_1fr_36px] gap-2 items-center drag-row rounded-lg p-1 -m-1" [class.done-row]="item.done">
                 <input type="checkbox" [(ngModel)]="item.done" (ngModelChange)="save()" class="done-check" title="Tandai sudah" />
                 <input [(ngModel)]="item.name" (ngModelChange)="save()" placeholder="Contoh: Gaji" class="field" [class.done-field]="item.done" />
-                <input [(ngModel)]="item.account" (ngModelChange)="save()" list="rab-accounts" placeholder="Rekening" title="Rekening tujuan dana masuk" class="field" />
-                <input type="text" inputmode="numeric" [value]="formatNumber(item.amount)" (input)="setSimpleAmount(item, $event)" placeholder="0" class="field text-right" />
-                <button (click)="removeSimple('income', item.id)" class="btn-trash"><app-icon name="trash" [size]="13" /></button>
+                <div class="col-span-full row-start-2 pl-9 grid grid-cols-2 gap-2">
+                  <input [(ngModel)]="item.account" (ngModelChange)="save()" list="rab-accounts" placeholder="Rekening" title="Rekening tujuan dana masuk" class="field" />
+                  <input type="text" inputmode="numeric" [value]="formatNumber(item.amount)" (input)="setSimpleAmount(item, $event)" placeholder="0" class="field text-right" />
+                </div>
+                <button (click)="removeSimple('income', item.id)" class="btn-trash col-start-3 row-start-1"><app-icon name="trash" [size]="13" /></button>
               </div>
             } @empty { <p class="empty">Belum ada pemasukan.</p> }
           </div>
@@ -77,14 +78,36 @@ const emptyData = (): BudgetData => ({
             <div><h3 class="font-semibold text-slate-900">Pengeluaran</h3><p class="text-xs text-slate-500">Bandingkan rencana dengan realisasi</p></div>
             <button (click)="addExpense()" class="btn-add"><app-icon name="plus" [size]="12" /> Tambah</button>
           </div>
-          <div class="overflow-x-auto">
+          <div class="md:hidden divide-y divide-slate-100">
+            @for (item of data().expenses; track item.id) {
+              <div class="p-3 space-y-2 drag-row" [class.done-row]="item.done">
+                <div class="grid grid-cols-[28px_1fr_36px] gap-2 items-center">
+                  <input type="checkbox" [(ngModel)]="item.done" (ngModelChange)="save()" class="done-check" title="Tandai sudah" />
+                  <input [(ngModel)]="item.name" (ngModelChange)="save()" placeholder="Nama pengeluaran" class="field font-medium" [class.done-field]="item.done" />
+                  <button (click)="removeExpense(item.id)" class="btn-trash"><app-icon name="trash" [size]="13" /></button>
+                </div>
+                <div class="pl-9 grid grid-cols-2 gap-2">
+                  <label class="col-span-2 block"><span class="mini-label">Rekening</span><input [(ngModel)]="item.account" (ngModelChange)="save()" list="rab-accounts" placeholder="Pilih / ketik rekening" class="field" /></label>
+                  <label class="block"><span class="mini-label">Budget</span><input type="text" inputmode="numeric" [value]="formatNumber(item.budget)" (input)="setExpenseAmount(item, 'budget', $event)" placeholder="0" class="field text-right" /></label>
+                  <label class="block"><span class="mini-label">Realisasi</span><input type="text" inputmode="numeric" [value]="formatNumber(item.actual)" (input)="setExpenseAmount(item, 'actual', $event)" placeholder="0" class="field text-right" /></label>
+                </div>
+                <p class="pl-9 flex justify-between text-xs text-slate-500"><span>Sisa</span><span class="font-semibold tabular-nums" [class.text-rose-600]="item.actual > item.budget" [class.text-slate-700]="item.actual <= item.budget">{{ rupiah(item.budget - item.actual) }}</span></p>
+              </div>
+            } @empty { <p class="empty">Belum ada pengeluaran.</p> }
+            <div class="p-3 bg-slate-50 border-t border-slate-200 text-sm space-y-1">
+              <p class="flex justify-between"><span class="text-slate-500">Total budget</span><span class="font-semibold tabular-nums">{{ rupiah(expenseBudget()) }}</span></p>
+              <p class="flex justify-between"><span class="text-slate-500">Total realisasi</span><span class="font-semibold tabular-nums">{{ rupiah(expenseActual()) }}</span></p>
+              <p class="flex justify-between"><span class="text-slate-500">Sisa</span><span class="font-semibold tabular-nums">{{ rupiah(expenseRemaining()) }}</span></p>
+            </div>
+          </div>
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-sm">
               <thead><tr class="text-left text-xs uppercase tracking-wide text-slate-500 bg-slate-50"><th class="pl-3 py-2.5 w-8"></th><th class="px-2 py-2.5">Keperluan</th><th class="px-2 py-2.5">Rekening</th><th class="px-2 py-2.5 text-right">Budget</th><th class="px-2 py-2.5 text-right">Realisasi</th><th class="px-2 py-2.5 text-right">Sisa</th><th></th></tr></thead>
               <tbody class="divide-y divide-slate-100">
                 @for (item of data().expenses; track item.id) {
                   <tr draggable="true" (dragstart)="startDrag('expenses', item.id)" (dragover)="$event.preventDefault()" (drop)="dropOn('expenses', item.id)" class="drag-row" [class.done-row]="item.done">
                     <td class="pl-3 py-2"><input type="checkbox" [(ngModel)]="item.done" (ngModelChange)="save()" class="done-check" title="Tandai sudah" /></td>
-                    <td class="px-2 py-2"><div class="flex items-center gap-1"><span class="drag-handle" title="Geser untuk mengubah urutan"><app-icon name="grip" [size]="16" /></span><input [(ngModel)]="item.name" (ngModelChange)="save()" placeholder="Nama pengeluaran" class="field" [class.done-field]="item.done" /></div></td>
+                    <td class="px-2 py-2"><div class="flex items-center gap-1"><span class="drag-handle flex" title="Geser untuk mengubah urutan"><app-icon name="grip" [size]="16" /></span><input [(ngModel)]="item.name" (ngModelChange)="save()" placeholder="Nama pengeluaran" class="field" [class.done-field]="item.done" /></div></td>
                     <td class="px-2 py-2 min-w-[96px]"><input [(ngModel)]="item.account" (ngModelChange)="save()" list="rab-accounts" placeholder="Rekening" class="field" /></td>
                     <td class="px-2 py-2"><input type="text" inputmode="numeric" [value]="formatNumber(item.budget)" (input)="setExpenseAmount(item, 'budget', $event)" class="field text-right" /></td>
                     <td class="px-2 py-2"><input type="text" inputmode="numeric" [value]="formatNumber(item.actual)" (input)="setExpenseAmount(item, 'actual', $event)" class="field text-right" /></td>
@@ -138,7 +161,7 @@ const emptyData = (): BudgetData => ({
         }
       </section>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         @for (section of detailSections; track section.key) {
           <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-200 flex justify-between items-center">
@@ -147,8 +170,8 @@ const emptyData = (): BudgetData => ({
             </div>
             <div class="p-4 space-y-2">
               @for (item of simpleItems(section.key); track item.id) {
-                <div draggable="true" (dragstart)="startDrag(section.key, item.id)" (dragover)="$event.preventDefault()" (drop)="dropOn(section.key, item.id)" class="grid grid-cols-[22px_28px_1fr_105px_30px] gap-2 items-center drag-row rounded-lg p-1 -m-1" [class.done-row]="item.done">
-                  <span class="drag-handle" title="Geser untuk mengubah urutan"><app-icon name="grip" [size]="16" /></span>
+                <div draggable="true" (dragstart)="startDrag(section.key, item.id)" (dragover)="$event.preventDefault()" (drop)="dropOn(section.key, item.id)" class="grid grid-cols-[28px_1fr_110px_36px] md:grid-cols-[22px_28px_1fr_105px_30px] gap-2 items-center drag-row rounded-lg p-1 -m-1" [class.done-row]="item.done">
+                  <span class="drag-handle hidden md:flex" title="Geser untuk mengubah urutan"><app-icon name="grip" [size]="16" /></span>
                   <input type="checkbox" [(ngModel)]="item.done" (ngModelChange)="save()" class="done-check" title="Tandai sudah" />
                   <input [(ngModel)]="item.name" (ngModelChange)="save()" placeholder="Keperluan" class="field" [class.done-field]="item.done" />
                   <input type="text" inputmode="numeric" [value]="formatNumber(item.amount)" (input)="setSimpleAmount(item, $event)" class="field text-right" />
@@ -163,24 +186,26 @@ const emptyData = (): BudgetData => ({
     </div>
   `,
   styles: [`
-    .field { width:100%; min-width:0; border:1px solid rgb(226 232 240); border-radius:.5rem; padding:.45rem .6rem; font-size:.875rem; outline:none; }
+    .field { width:100%; min-width:0; height:2.5rem; border:1px solid rgb(226 232 240); border-radius:.5rem; padding:.45rem .6rem; font-size:1rem; outline:none; background:#fff; }
+    @media (min-width: 768px) { .field { height:auto; font-size:.875rem; } }
+    .mini-label { display:block; font-size:.6875rem; font-weight:500; text-transform:uppercase; letter-spacing:.04em; color:rgb(100 116 139); margin-bottom:.2rem; }
     .field:focus { border-color:rgb(129 140 248); box-shadow:0 0 0 2px rgb(99 102 241 / .15); }
-    .btn-add { display:inline-flex; align-items:center; gap:.3rem; padding:.45rem .65rem; border-radius:.5rem; background:rgb(238 242 255); color:rgb(67 56 202); font-size:.75rem; font-weight:600; }
+    .btn-add { display:inline-flex; align-items:center; gap:.3rem; padding:.55rem .75rem; min-height:36px; border-radius:.5rem; background:rgb(238 242 255); color:rgb(67 56 202); font-size:.75rem; font-weight:600; }
     .btn-add:hover { background:rgb(224 231 255); }
-    .btn-trash { width:30px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:.5rem; color:rgb(148 163 184); }
+    .btn-trash { width:36px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:.5rem; color:rgb(148 163 184); }
     .btn-trash:hover { color:rgb(225 29 72); background:rgb(255 241 242); }
     .drag-row { transition: background-color .15s, opacity .15s; }
     .drag-row:hover { background-color:rgb(248 250 252); }
     .drag-row.done-row { background-color:rgb(240 253 244); }
     .drag-row.done-row:hover { background-color:rgb(220 252 231); }
-    .drag-handle { cursor:grab; color:rgb(148 163 184); display:flex; align-items:center; justify-content:center; touch-action:none; }
+    .drag-handle { cursor:grab; color:rgb(148 163 184); align-items:center; justify-content:center; touch-action:none; }
     .drag-handle:active { cursor:grabbing; }
-    .done-check { width:18px; height:18px; cursor:pointer; accent-color:rgb(22 163 74); }
+    .done-check { width:20px; height:20px; margin:auto; cursor:pointer; accent-color:rgb(22 163 74); }
     .done-field { color:rgb(21 128 61); border-color:rgb(187 247 208); }
     .empty { padding:1.5rem .5rem; text-align:center; color:rgb(148 163 184); font-size:.75rem; }
   `],
 })
-export class MonthlyBudgetTabComponent {
+export class MonthlyBudgetComponent {
   private readonly budgetService = inject(BudgetService);
   @Input({ required: true }) userId = 'guest';
   readonly month = signal(new Date().toISOString().slice(0, 7));
