@@ -26,7 +26,7 @@ export class BudgetsService {
     if (!budget) return { month, items: [] };
     return { month, items: budget.items.map(i => ({
       id: i.id, section: i.section.toLowerCase(), name: i.name,
-      budget: i.budget, actual: i.actual, amount: i.amount, done: i.done, position: i.position,
+      budget: i.budget, actual: i.actual, amount: i.amount, account: i.account, done: i.done, position: i.position,
     })) };
   }
 
@@ -39,7 +39,7 @@ export class BudgetsService {
       await tx.budgetItem.deleteMany({ where: { monthlyBudgetId: budget.id } });
       if (dto.items.length) await tx.budgetItem.createMany({ data: dto.items.map(i => ({
         id: i.id, monthlyBudgetId: budget.id, section: SECTION[i.section], name: i.name,
-        budget: i.budget, actual: i.actual, amount: i.amount, done: i.done, position: i.position,
+        budget: i.budget, actual: i.actual, amount: i.amount, account: (i.account ?? '').trim(), done: i.done, position: i.position,
       })) });
     });
     return this.find(userId, month);

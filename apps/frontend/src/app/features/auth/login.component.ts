@@ -217,7 +217,7 @@ export class LoginComponent implements AfterViewInit {
     this.auth.googleLogin(credential).subscribe({
       next: () => {
         this.googleLoading.set(false);
-        this.router.navigate(['/todos']);
+        this.router.navigate(['/rab']);
       },
       error: (err: HttpErrorResponse) => {
         this.googleLoading.set(false);
@@ -234,7 +234,7 @@ export class LoginComponent implements AfterViewInit {
     this.auth.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['/todos']);
+        this.router.navigate(['/rab']);
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
@@ -249,7 +249,7 @@ export class LoginComponent implements AfterViewInit {
     this.auth.demo().subscribe({
       next: () => {
         this.demoLoading.set(false);
-        this.router.navigate(['/todos']);
+        this.router.navigate(['/rab']);
       },
       error: (err: HttpErrorResponse) => {
         this.demoLoading.set(false);

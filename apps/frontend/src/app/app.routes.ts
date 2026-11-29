@@ -5,7 +5,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'todos',
+    redirectTo: 'rab',
   },
   {
     path: 'login',
@@ -19,11 +19,12 @@ export const routes: Routes = [
       import('./features/auth/register.component').then((m) => m.RegisterComponent),
   },
   {
-    path: 'todos',
+    path: 'rab',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/todos/todos-page.component').then((m) => m.TodosPageComponent),
+      import('./features/budget/budget-page.component').then((m) => m.BudgetPageComponent),
   },
+  { path: 'todos', redirectTo: 'rab' },
   {
     path: 'terms',
     loadComponent: () => import('./features/legal/terms.component').then((m) => m.TermsComponent),
@@ -35,6 +36,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'todos',
+    redirectTo: 'rab',
   },
 ];
